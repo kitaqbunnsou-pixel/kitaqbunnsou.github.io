@@ -1,232 +1,3227 @@
-const SHEET_NAME = '予約一覧';
-const ROOM_NAMES = { dairen: '大連', churen: '中連', ets: 'ETS室' };
-const SENDER_EMAIL = 'bunnkakaisoumu@outlook.jp';
+&lt;!DOCTYPE html&gt;
+
+&lt;html lang=&quot;ja&quot;&gt;
+
+&lt;head&gt;
+
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+
+  &lt;title&gt;施設予約システム（大連・中連・ETS室｜30分単位）&lt;/title&gt;
+
+  &lt;script src=&quot;\[suspicious link removed\]&quot;&gt;&lt;/script&gt;
+
+  &lt;script src=&quot;https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js&quot;&gt;&lt;/script&gt;
+
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot; /&gt;
+
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin /&gt;
+
+  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;600;700&amp;display=swap&quot; rel=&quot;stylesheet&quot; /&gt;
+
+  &lt;style&gt;
+
+    body {
+
+      font-family: &#39;Inter&#39;, &#39;Noto Sans JP&#39;, sans-serif;
+
+    }
+
+    .slot-booked {
+
+      background-image: repeating-linear-gradient(
+
+        -45deg,
+
+        #f1f5f9,
+
+        #f1f5f9 6px,
+
+        #e2e8f0 6px,
+
+        #e2e8f0 12px
+
+      );
+
+    }
+
+  &lt;/style&gt;
+
+&lt;/head&gt;
+
+&lt;body class=&quot;bg-slate-50 text-slate-800 min-h-screen&quot;&gt;
+
+  &lt;!-- Header --&gt;
+
+  &lt;header class=&quot;bg-white border-b border-slate-200 sticky top-0 z-30&quot;&gt;
+
+    &lt;div class=&quot;max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3&quot;&gt;
+
+      &lt;div class=&quot;flex items-center gap-2.5&quot;&gt;
+
+        &lt;div class=&quot;w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm&quot;&gt;
+
+          &lt;i data-lucide=&quot;building-2&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;
+
+        &lt;/div&gt;
+
+        &lt;div&gt;
+
+          &lt;h1 class=&quot;text-base sm:text-lg font-bold text-slate-900 leading-tight&quot;&gt;施設予約システム&lt;/h1&gt;
+
+        &lt;/div&gt;
+
+      &lt;/div&gt;
+
+      &lt;div id=&quot;owner-controls&quot; class=&quot;hidden flex-wrap items-center gap-2&quot;&gt;
+
+        &lt;span id=&quot;sync-status-badge&quot; class=&quot;inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600&quot;&gt;
+
+          &lt;span class=&quot;w-2 h-2 rounded-full bg-slate-400&quot;&gt;&lt;/span&gt;
+
+          ローカル保存モード
+
+        &lt;/span&gt;
+
+        &lt;button id=&quot;btn-sync-now&quot; type=&quot;button&quot; class=&quot;hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors&quot;&gt;
+
+          &lt;i data-lucide=&quot;refresh-cw&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt;
+
+          再同期
+
+        &lt;/button&gt;
+
+        &lt;button id=&quot;btn-open-gas-modal&quot; type=&quot;button&quot; class=&quot;inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors&quot;&gt;
+
+          &lt;i data-lucide=&quot;sheet&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt;
+
+          スプレッドシート連携
+
+        &lt;/button&gt;
+
+        &lt;button id=&quot;btn-reset-demo&quot; type=&quot;button&quot; class=&quot;inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors&quot;&gt;
+
+          &lt;i data-lucide=&quot;rotate-ccw&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt;
+
+          サンプルデータに戻す
+
+        &lt;/button&gt;
+
+      &lt;/div&gt;
+
+    &lt;/div&gt;
+
+  &lt;/header&gt;
+
+
+
+  &lt;!-- Toast Container --&gt;
+
+  &lt;div id=&quot;toast-container&quot; class=&quot;fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0&quot;&gt;&lt;/div&gt;
+
+
+
+  &lt;!-- Google Sheets / GAS Integration Modal --&gt;
+
+  &lt;div id=&quot;gas-modal&quot; class=&quot;hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4&quot;&gt;
+
+    &lt;div class=&quot;bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden&quot;&gt;
+
+      &lt;div class=&quot;px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3&quot;&gt;
+
+        &lt;div class=&quot;flex items-center gap-2&quot;&gt;
+
+          &lt;i data-lucide=&quot;sheet&quot; class=&quot;w-5 h-5 text-emerald-600&quot;&gt;&lt;/i&gt;
+
+          &lt;h2 class=&quot;text-base font-bold text-slate-900&quot;&gt;Googleスプレッドシート連携・メール通知設定（GAS）&lt;/h2&gt;
+
+        &lt;/div&gt;
+
+        &lt;button id=&quot;btn-close-gas-modal&quot; type=&quot;button&quot; class=&quot;p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100&quot;&gt;
+
+          &lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;
+
+        &lt;/button&gt;
+
+      &lt;/div&gt;
+
+
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
+
+          <p class="font-semibold text-slate-800">連携の流れ</p>
+
+          <ol class="list-decimal list-inside space-y-1">
+
+            <li>Googleスプレッドシートの「拡張機能 ＞ Apps Script」に下のコードを貼り付けます。</li>
+
+            <li>「デプロイ ＞ 新しいデプロイ ＞ ウェブアプリ（アクセスできるユーザー：全員）」で発行されたURLを下に保存します。</li>
+
+            <li>予約確定時にスプレッドシートへ保存（<code>LockService</code>で重複防止）され、予約者宛てに予約内容とキャンセル用URL付きのメールが自動送信されます。</li>
+
+          </ol>
+
+        </div>
+
+
+
+        <div class="space-y-3">
+
+          <div>
+
+            <label for="gas-url-input" class="block text-xs font-semibold text-slate-700 mb-1">GAS ウェブアプリ URL</label>
+
+            <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/xxxxxxxxxxxx/exec" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+
+          </div>
+
+          <div>
+
+            <label for="cancel-base-url-input" class="block text-xs font-semibold text-slate-700 mb-1">予約キャンセルページのベースURL（任意）</label>
+
+            <input id="cancel-base-url-input" type="url" placeholder="未入力時はGASウェブアプリ自身のキャンセルページURLを使用します" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+
+          </div>
+
+          <div id="gas-url-error" class="hidden text-xs text-rose-600 font-medium"></div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+
+            <button id="btn-save-gas-url" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">
+
+              保存して同期テスト
+
+            </button>
+
+            <button id="btn-disconnect-gas" type="button" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors">
+
+              連携を解除（ローカルモード）
+
+            </button>
+
+          </div>
+
+        </div>
+
+
+
+        <div class="space-y-2">
+
+          <div class="flex items-center justify-between gap-2">
+
+            <span class="text-xs font-semibold text-slate-700">Google Apps Script（Code.gs：メール送信・キャンセルページ対応）</span>
+
+            <button id="btn-copy-gas-code" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors">
+
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+
+              コードをコピー
+
+            </button>
+
+          </div>
+
+          <pre id="gas-code-block" class="p-3 rounded-xl bg-slate-900 text-slate-100 text-[11px] leading-relaxed overflow-x-auto max-h-60 font-mono"></pre>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  &lt;/div&gt;
+
+
+
+  &lt;!-- Email Preview Modal (after booking) --&gt;
+
+  &lt;div id=&quot;email-modal&quot; class=&quot;hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4&quot;&gt;
+
+    &lt;div class=&quot;bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden&quot;&gt;
+
+      &lt;div class=&quot;px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3&quot;&gt;
+
+        &lt;div class=&quot;flex items-center gap-2&quot;&gt;
+
+          &lt;i data-lucide=&quot;mail-check&quot; class=&quot;w-5 h-5 text-emerald-600&quot;&gt;&lt;/i&gt;
+
+          &lt;h2 class=&quot;text-base font-bold text-slate-900&quot;&gt;予約完了・確認メール内容&lt;/h2&gt;
+
+        &lt;/div&gt;
+
+        &lt;button id=&quot;btn-close-email-modal&quot; type=&quot;button&quot; class=&quot;p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100&quot;&gt;
+
+          &lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;
+
+        &lt;/button&gt;
+
+      &lt;/div&gt;
+
+      &lt;div class=&quot;p-5 space-y-4 text-xs&quot;&gt;
+
+        &lt;div id=&quot;email-status-note&quot; class=&quot;p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium&quot;&gt;&lt;/div&gt;
+
+        &lt;div class=&quot;space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5&quot;&gt;
+
+          &lt;div&gt;&lt;span class=&quot;font-semibold text-slate-500&quot;&gt;送信元：&lt;/span&gt;&lt;span id=&quot;email-preview-from&quot; class=&quot;text-slate-900 font-medium&quot;&gt;bunnkakaisoumu@outlook.jp&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div&gt;&lt;span class=&quot;font-semibold text-slate-500&quot;&gt;宛先：&lt;/span&gt;&lt;span id=&quot;email-preview-to&quot; class=&quot;text-slate-900 font-medium&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div&gt;&lt;span class=&quot;font-semibold text-slate-500&quot;&gt;件名：&lt;/span&gt;&lt;span id=&quot;email-preview-subject&quot; class=&quot;text-slate-900 font-semibold&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+
+          &lt;pre id=&quot;email-preview-body&quot; class=&quot;mt-2 pt-2 border-t border-slate-200 whitespace-pre-wrap font-sans text-slate-700 leading-relaxed&quot;&gt;&lt;/pre&gt;
+
+        &lt;/div&gt;
+
+        &lt;div class=&quot;flex flex-wrap items-center justify-end gap-2&quot;&gt;
+
+          &lt;button id=&quot;btn-open-cancel-from-email&quot; type=&quot;button&quot; class=&quot;px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition-colors&quot;&gt;
+
+            キャンセルページを開く
+
+          &lt;/button&gt;
+
+          &lt;button id=&quot;btn-ok-email-modal&quot; type=&quot;button&quot; class=&quot;px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-colors&quot;&gt;
+
+            閉じる
+
+          &lt;/button&gt;
+
+        &lt;/div&gt;
+
+      &lt;/div&gt;
+
+    &lt;/div&gt;
+
+  &lt;/div&gt;
+
+
+
+  &lt;!-- Dedicated Cancellation Page View (shown when #cancel=&lt;token&gt; or ?cancel=&lt;token&gt;) --&gt;
+
+  &lt;section id=&quot;cancel-page-view&quot; class=&quot;hidden max-w-xl mx-auto px-4 sm:px-6 py-10&quot;&gt;
+
+    &lt;div class=&quot;bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5&quot;&gt;
+
+      &lt;div class=&quot;flex items-center gap-2.5 pb-3 border-b border-slate-100&quot;&gt;
+
+        &lt;div class=&quot;w-9 h-9 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center&quot;&gt;
+
+          &lt;i data-lucide=&quot;calendar-x-2&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;
+
+        &lt;/div&gt;
+
+        &lt;div&gt;
+
+          &lt;h2 class=&quot;text-base font-bold text-slate-900&quot;&gt;予約キャンセル手続き&lt;/h2&gt;
+
+          &lt;p class=&quot;text-xs text-slate-500&quot;&gt;予約内容をご確認のうえ、キャンセルを実行してください。&lt;/p&gt;
+
+        &lt;/div&gt;
+
+      &lt;/div&gt;
+
+
+
+      <div id="cancel-page-content" class="space-y-4"></div>
+
+
+
+      <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
+
+        <button id="btn-back-to-booking" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+
+          施設予約トップへ戻る
+
+        </button>
+
+      </div>
+
+    </div>
+
+  &lt;/section&gt;
+
+
+
+  &lt;!-- Main Booking View --&gt;
+
+  &lt;main id=&quot;main-booking-view&quot; class=&quot;max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6&quot;&gt;
+
+    &lt;!-- Top Grid: Reservation Form + Slot Picker --&gt;
+
+    &lt;div class=&quot;grid grid-cols-1 lg:grid-cols-12 gap-6 items-start&quot;&gt;
+
+      &lt;!-- Left: Room &amp; Time Slot Selection (7 cols) --&gt;
+
+      &lt;section class=&quot;lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5&quot;&gt;
+
+        &lt;!-- Date Selector --&gt;
+
+        &lt;div class=&quot;flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100&quot;&gt;
+
+          &lt;div&gt;
+
+            &lt;label for=&quot;date-input&quot; class=&quot;block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1&quot;&gt;1. 利用日を選択&lt;/label&gt;
+
+            &lt;div class=&quot;flex flex-wrap items-center gap-2&quot;&gt;
+
+              &lt;input id=&quot;date-input&quot; type=&quot;date&quot; class=&quot;px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white&quot; /&gt;
+
+              &lt;div class=&quot;flex items-center gap-1&quot;&gt;
+
+                &lt;button type=&quot;button&quot; data-date-offset=&quot;0&quot; class=&quot;quick-date-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors&quot;&gt;今日&lt;/button&gt;
+
+                &lt;button type=&quot;button&quot; data-date-offset=&quot;1&quot; class=&quot;quick-date-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors&quot;&gt;明日&lt;/button&gt;
+
+                &lt;button type=&quot;button&quot; data-date-offset=&quot;2&quot; class=&quot;quick-date-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors&quot;&gt;明後日&lt;/button&gt;
+
+              &lt;/div&gt;
+
+            &lt;/div&gt;
+
+          &lt;/div&gt;
+
+          &lt;div class=&quot;text-right&quot;&gt;
+
+            &lt;span id=&quot;selected-date-label&quot; class=&quot;text-sm font-semibold text-indigo-600&quot;&gt;&lt;/span&gt;
+
+          &lt;/div&gt;
+
+        &lt;/div&gt;
+
+
+
+        <!-- Room Selector -->
+
+        <div>
+
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">2. 部屋を選択</span>
+
+          <div id="room-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+
+        </div>
+
+
+
+        <!-- Time Slot Selector (30-min intervals) -->
+
+        <div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+
+            <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">3. 時間帯を選択（09:00〜21:00・30分単位）</span>
+
+            <div class="flex items-center gap-3 text-xs text-slate-500">
+
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border border-slate-300 inline-block"></span>空き</span>
+
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span>選択中</span>
+
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded slot-booked border border-slate-300 inline-block"></span>予約済み(選択不可)</span>
+
+            </div>
+
+          </div>
+
+          <p class="text-xs text-slate-500 mb-3">30分ごとの空き枠をクリックして開始・終了時刻を指定できます（連続した複数枠の選択も可能）。</p>
+
+          <div id="slot-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+
+          <div id="slot-feedback" class="hidden mt-3 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2"></div>
+
+        </div>
+
+      </section>
+
+
+
+      <!-- Right: Reservation Form (5 cols) -->
+
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+
+        <div class="flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
+
+          <i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-600"></i>
+
+          <h2 class="text-base font-bold text-slate-900">予約フォーム</h2>
+
+        </div>
+
+
+
+        <form id="reservation-form" class="space-y-3.5" novalidate>
+
+          <div>
+
+            <label for="form-room" class="block text-xs font-semibold text-slate-600 mb-1">部屋</label>
+
+            <select id="form-room" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"></select>
+
+          </div>
+
+
+
+          <div>
+
+            <label for="form-date" class="block text-xs font-semibold text-slate-600 mb-1">利用日</label>
+
+            <input id="form-date" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white" required />
+
+          </div>
+
+
+
+          <div class="grid grid-cols-2 gap-3">
+
+            <div>
+
+              <label for="form-start" class="block text-xs font-semibold text-slate-600 mb-1">開始時刻</label>
+
+              <select id="form-start" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"></select>
+
+            </div>
+
+            <div>
+
+              <label for="form-end" class="block text-xs font-semibold text-slate-600 mb-1">終了時刻</label>
+
+              <select id="form-end" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"></select>
+
+            </div>
+
+          </div>
+
+
+
+          <div id="form-availability-badge" class="p-3 rounded-xl text-xs font-medium flex items-center gap-2"></div>
+
+
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+            <div>
+
+              <label for="form-name" class="block text-xs font-semibold text-slate-600 mb-1">予約者名 <span class="text-rose-500">*</span></label>
+
+              <input id="form-name" type="text" placeholder="例：北方　太郎" maxlength="40" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required />
+
+            </div>
+
+            <div>
+
+              <label for="form-department" class="block text-xs font-semibold text-slate-600 mb-1">所属 <span class="text-rose-500">*</span></label>
+
+              <input id="form-department" type="text" placeholder="例：○○部" maxlength="40" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required />
+
+            </div>
+
+          </div>
+
+
+
+          <div>
+
+            <label for="form-email" class="block text-xs font-semibold text-slate-600 mb-1">メールアドレス <span class="text-rose-500">*</span></label>
+
+            <div class="flex items-stretch rounded-lg border border-slate-300 overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 bg-white">
+
+              <input id="form-email" type="text" inputmode="email" placeholder="例：a5555555" maxlength="64" class="min-w-0 flex-1 px-3 py-2 text-sm outline-none bg-white" required />
+
+              <span class="px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 border-l border-slate-300 flex items-center select-none shrink-0">@law.kitakyu-u.ac.jp</span>
+
+            </div>
+
+          </div>
+
+
+
+          <div>
+
+            <label for="form-purpose" class="block text-xs font-semibold text-slate-600 mb-1">使用目的 <span class="text-rose-500">*</span></label>
+
+            <input id="form-purpose" type="text" placeholder="例：会議、演奏練習など" maxlength="80" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required />
+
+          </div>
+
+
+
+          <div id="form-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+
+
+          <button id="btn-submit" type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+
+            <span id="btn-submit-label">この内容で予約を確定する</span>
+
+          </button>
+
+        </form>
+
+      </section>
+
+    </div>
+
+
+
+    <!-- Middle: All Rooms Timeline Matrix (24 half-hour slots) -->
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+
+        <div>
+
+          <h2 class="text-base font-bold text-slate-900">全室の空き状況タイムライン（30分単位）</h2>
+
+          <p class="text-xs text-slate-500">空きセルをクリックすると、その部屋・30分枠を予約フォームにセットできます。</p>
+
+        </div>
+
+        <span id="matrix-date-badge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold"></span>
+
+      </div>
+
+      <div class="overflow-x-auto">
+
+        <table class="w-full border-collapse text-[11px] min-w-[1080px]">
+
+          <thead>
+
+            <tr id="matrix-header" class="bg-slate-50 text-slate-600"></tr>
+
+          </thead>
+
+          <tbody id="matrix-body" class="divide-y divide-slate-100"></tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+
+
+    <!-- Bottom: Reservation List -->
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+
+        <div class="flex items-center gap-2">
+
+          <i data-lucide="list-checks" class="w-5 h-5 text-indigo-600"></i>
+
+          <h2 class="text-base font-bold text-slate-900">登録済みの予約一覧</h2>
+
+          <span id="reservation-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">0件</span>
+
+        </div>
+
+        <div class="flex items-center gap-2">
+
+          <label for="filter-scope" class="text-xs text-slate-500">表示:</label>
+
+          <select id="filter-scope" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+
+            <option value="selected-date">選択中の日付のみ</option>
+
+            <option value="all">すべての予約</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <div id="reservation-list" class="space-y-2.5"></div>
+
+    </section>
+
+  &lt;/main&gt;
+
+
+
+  &lt;script&gt;
+
+    const OPEN_MIN = 9 * 60;   // 540 (09:00)
+
+    const CLOSE_MIN = 21 * 60; // 1260 (21:00)
+
+    const STEP_MIN = 30;
+
+    const TOTAL_SLOTS = (CLOSE_MIN - OPEN_MIN) / STEP_MIN; // 24 slots
+
+    const STORAGE_KEY = &#39;facility_reservations_v5&#39;;
+
+    const EMAIL_DOMAIN = &#39;@law.kitakyu-u.ac.jp&#39;;
+
+    const SENDER_EMAIL = &#39;bunnkakaisoumu@outlook.jp&#39;;
+
+    const DEFAULT_GAS_URL ='https://script.google.com/macros/s/AKfycbyTGlI-nfI7bH8UL69aSOA1dH2YUXwi5mmB-KLwYkG-OfgQhNzUY4w9dPdQCeGK29QI/exec'; &#39;&#39;; // 
+    const GAS_URL_KEY = &#39;facility_gas_webapp_url_v1&#39;;
+
+    const CANCEL_BASE_URL_KEY = &#39;facility_cancel_base_url_v1&#39;;
+
+
+
+    const ROOMS = [
+
+      { id: &#39;dairen&#39;, name: &#39;大連&#39;, subtitle: &#39;09:00〜21:00（30分単位）&#39; },
+
+      { id: &#39;churen&#39;, name: &#39;中連&#39;, subtitle: &#39;09:00〜21:00（30分単位）&#39; },
+
+      { id: &#39;ets&#39;, name: &#39;ETS室&#39;, subtitle: &#39;09:00〜21:00（30分単位）&#39; }
+
+    ];
+
+
+
+    const GAS_SCRIPT_TEMPLATE = `const SHEET_NAME = &#39;予約一覧&#39;;
+
+const ROOM_NAMES = { dairen: &#39;大連&#39;, churen: &#39;中連&#39;, ets: &#39;ETS室&#39; };
+
+const SENDER_EMAIL = &#39;bunnkakaisoumu@outlook.jp&#39;;
+
+
 
 function getOrCreateSheet_() {
+
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+
   let sheet = ss.getSheetByName(SHEET_NAME);
+
   if (!sheet) {
+
     sheet = ss.insertSheet(SHEET_NAME);
+
     sheet.appendRow([
-      'id', 'date', 'roomId', 'startMin', 'endMin',
-      'userName', 'department', 'email', 'purpose', 'cancelToken', 'createdAt'
+
+      &#39;id&#39;, &#39;date&#39;, &#39;roomId&#39;, &#39;startMin&#39;, &#39;endMin&#39;,
+
+      &#39;userName&#39;, &#39;department&#39;, &#39;email&#39;, &#39;purpose&#39;, &#39;cancelToken&#39;, &#39;createdAt&#39;
+
     ]);
+
   }
+
   return sheet;
+
 }
+
+
 
 function formatMin_(m) {
+
   const h = Math.floor(m / 60);
+
   const min = m % 60;
-  return ('0' + h).slice(-2) + ':' + ('0' + min).slice(-2);
+
+  return (&#39;0&#39; + h).slice(-2) + &#39;:&#39; + (&#39;0&#39; + min).slice(-2);
+
 }
+
+
 
 function readAllReservations_(sheet) {
+
   const values = sheet.getDataRange().getValues();
+
   const list = [];
-  for (let i = 1; i < values.length; i++) {
+
+  for (let i = 1; i &lt; values.length; i++) {
+
     const row = values[i];
+
     if (!row[0]) continue;
+
     list.push({
+
       id: String(row[0]),
-      date: row[1] instanceof Date ? Utilities.formatDate(row[1], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(row[1]),
+
+      date: row[1] instanceof Date ? Utilities.formatDate(row[1], Session.getScriptTimeZone(), &#39;yyyy-MM-dd&#39;) : String(row[1]),
+
       roomId: String(row[2]),
+
       startMin: Number(row[3]),
+
       endMin: Number(row[4]),
+
       userName: String(row[5]),
+
       department: String(row[6]),
+
       email: String(row[7]),
+
       purpose: String(row[8]),
-      cancelToken: String(row[9] || '')
+
+      cancelToken: String(row[9] || &#39;&#39;)
+
     });
+
   }
+
   return list;
+
 }
+
+
 
 function jsonResponse_(obj) {
+
   return ContentService.createTextOutput(JSON.stringify(obj))
+
     .setMimeType(ContentService.MimeType.JSON);
+
 }
+
+
 
 function cancelReservationByToken(token) {
+
   const lock = LockService.getScriptLock();
+
   lock.waitLock(10000);
+
   try {
+
     const sheet = getOrCreateSheet_();
+
     const values = sheet.getDataRange().getValues();
-    for (let i = values.length - 1; i >= 1; i--) {
+
+    for (let i = values.length - 1; i &gt;= 1; i--) {
+
       if (String(values[i][9]) === String(token)) {
+
         sheet.deleteRow(i + 1);
+
         return { ok: true };
+
       }
+
     }
+
     return { ok: false };
+
   } finally {
+
     lock.releaseLock();
+
   }
+
 }
+
+
 
 function doGet(e) {
+
   const sheet = getOrCreateSheet_();
-  const params = (e && e.parameter) || {};
+
+  const params = (e &amp;&amp; e.parameter) || {};
+
+
 
   // 予約キャンセル専用ページ（google.script.runでiframe制限を回避）
-  if (params.action === 'cancelPage' && params.token) {
+
+  if (params.action === &#39;cancelPage&#39; &amp;&amp; params.token) {
+
     const all = readAllReservations_(sheet);
-    const target = all.find((r) => r.cancelToken === String(params.token));
+
+    const target = all.find((r) =&gt; r.cancelToken === String(params.token));
+
     const html = target
-      ? '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        + '<title>予約キャンセル</title></head><body style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:20px;line-height:1.6;">'
-        + '<h2>施設予約キャンセル</h2>'
-        + '<p>以下の予約をキャンセルしますか？</p>'
-        + '<ul>'
-        + '<li>部屋：' + (ROOM_NAMES[target.roomId] || target.roomId) + '</li>'
-        + '<li>利用日：' + target.date + '</li>'
-        + '<li>時間：' + formatMin_(target.startMin) + '〜' + formatMin_(target.endMin) + '</li>'
-        + '<li>予約者：' + target.department + ' / ' + target.userName + '</li>'
-        + '<li>使用目的：' + target.purpose + '</li>'
-        + '</ul>'
-        + '<div id="actionArea">'
-        + '<button id="cancelBtn" type="button" onclick="execCancel()" style="background:#dc2626;color:#fff;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:bold;">この予約をキャンセルする</button>'
-        + '</div>'
-        + '<script>'
-        + 'function execCancel(){'
-        + '  var btn=document.getElementById("cancelBtn");'
-        + '  btn.disabled=true;btn.textContent="キャンセル処理中...";'
-        + '  google.script.run.withSuccessHandler(function(res){'
-        + '    var area=document.getElementById("actionArea");'
-        + '    area.innerHTML="";'
-        + '    var p=document.createElement("p");'
-        + '    p.style.fontWeight="bold";'
-        + '    if(res&&res.ok){p.style.color="#059669";p.textContent="予約のキャンセルが完了しました。";}'
-        + '    else{p.style.color="#dc2626";p.textContent="すでにキャンセル済みか、予約が見つかりませんでした。";}'
-        + '    area.appendChild(p);'
-        + '  }).withFailureHandler(function(){'
-        + '    btn.disabled=false;btn.textContent="この予約をキャンセルする";'
-        + '    var area=document.getElementById("actionArea");'
-        + '    var p=document.createElement("p");p.style.color="#dc2626";p.textContent="通信エラーが発生しました。";area.appendChild(p);'
-        + '  }).cancelReservationByToken(' + JSON.stringify(target.cancelToken) + ');'
-        + '}'
-        + '<' + '/script></body></html>'
-      : '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>予約キャンセル</title></head>'
-        + '<body style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:20px;">'
-        + '<h2>該当する予約が見つかりません</h2><p>すでにキャンセル済みか、URLが無効です。</p></body></html>';
+
+      ? &#39;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;ja&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&#39;
+
+        + &#39;&lt;title&gt;予約キャンセル&lt;/title&gt;&lt;/head&gt;&lt;body style=&quot;font-family:sans-serif;max-width:520px;margin:40px auto;padding:20px;line-height:1.6;&quot;&gt;&#39;
+
+        + &#39;&lt;h2&gt;施設予約キャンセル&lt;/h2&gt;&#39;
+
+        + &#39;&lt;p&gt;以下の予約をキャンセルしますか？&lt;/p&gt;&#39;
+
+        + &#39;&lt;ul&gt;&#39;
+
+        + &#39;&lt;li&gt;部屋：&#39; + (ROOM_NAMES[target.roomId] || target.roomId) + &#39;&lt;/li&gt;&#39;
+
+        + &#39;&lt;li&gt;利用日：&#39; + target.date + &#39;&lt;/li&gt;&#39;
+
+        + &#39;&lt;li&gt;時間：&#39; + formatMin_(target.startMin) + &#39;〜&#39; + formatMin_(target.endMin) + &#39;&lt;/li&gt;&#39;
+
+        + &#39;&lt;li&gt;予約者：&#39; + target.department + &#39; / &#39; + target.userName + &#39;&lt;/li&gt;&#39;
+
+        + &#39;&lt;li&gt;使用目的：&#39; + target.purpose + &#39;&lt;/li&gt;&#39;
+
+        + &#39;&lt;/ul&gt;&#39;
+
+        + &#39;&lt;div id=&quot;actionArea&quot;&gt;&#39;
+
+        + &#39;&lt;button id=&quot;cancelBtn&quot; type=&quot;button&quot; onclick=&quot;execCancel()&quot; style=&quot;background:#dc2626;color:#fff;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:bold;&quot;&gt;この予約をキャンセルする&lt;/button&gt;&#39;
+
+        + &#39;&lt;/div&gt;&#39;
+
+        + &#39;&lt;script&gt;&#39;
+
+        + &#39;function execCancel(){&#39;
+
+        + &#39;  var btn=document.getElementById(&quot;cancelBtn&quot;);&#39;
+
+        + &#39;  btn.disabled=true;btn.textContent=&quot;キャンセル処理中...&quot;;&#39;
+
+        + &#39;  google.script.run.withSuccessHandler(function(res){&#39;
+
+        + &#39;    var area=document.getElementById(&quot;actionArea&quot;);&#39;
+
+        + &#39;    area.innerHTML=&quot;&quot;;&#39;
+
+        + &#39;    var p=document.createElement(&quot;p&quot;);&#39;
+
+        + &#39;    p.style.fontWeight=&quot;bold&quot;;&#39;
+
+        + &#39;    if(res&amp;&amp;res.ok){p.style.color=&quot;#059669&quot;;p.textContent=&quot;予約のキャンセルが完了しました。&quot;;}&#39;
+
+        + &#39;    else{p.style.color=&quot;#dc2626&quot;;p.textContent=&quot;すでにキャンセル済みか、予約が見つかりませんでした。&quot;;}&#39;
+
+        + &#39;    area.appendChild(p);&#39;
+
+        + &#39;  }).withFailureHandler(function(){&#39;
+
+        + &#39;    btn.disabled=false;btn.textContent=&quot;この予約をキャンセルする&quot;;&#39;
+
+        + &#39;    var area=document.getElementById(&quot;actionArea&quot;);&#39;
+
+        + &#39;    var p=document.createElement(&quot;p&quot;);p.style.color=&quot;#dc2626&quot;;p.textContent=&quot;通信エラーが発生しました。&quot;;area.appendChild(p);&#39;
+
+        + &#39;  }).cancelReservationByToken(&#39; + JSON.stringify(target.cancelToken) + &#39;);&#39;
+
+        + &#39;}&#39;
+
+        + &#39;&lt;&#39; + &#39;/script&gt;&lt;/body&gt;&lt;/html&gt;&#39;
+
+      : &#39;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;ja&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;&lt;title&gt;予約キャンセル&lt;/title&gt;&lt;/head&gt;&#39;
+
+        + &#39;&lt;body style=&quot;font-family:sans-serif;max-width:520px;margin:40px auto;padding:20px;&quot;&gt;&#39;
+
+        + &#39;&lt;h2&gt;該当する予約が見つかりません&lt;/h2&gt;&lt;p&gt;すでにキャンセル済みか、URLが無効です。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;&#39;;
+
     return HtmlService.createHtmlOutput(html);
+
   }
+
+
 
   return jsonResponse_({ ok: true, reservations: readAllReservations_(sheet) });
+
 }
+
+
 
 function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const sheet = getOrCreateSheet_();
-    const params = (e && e.parameter) || {};
 
-    if (params.action === 'cancelByTokenForm' && params.token) {
+  const lock = LockService.getScriptLock();
+
+  lock.waitLock(10000);
+
+  try {
+
+    const sheet = getOrCreateSheet_();
+
+    const params = (e &amp;&amp; e.parameter) || {};
+
+
+
+    // GAS標準キャンセルページからのフォーム送信
+
+    if (params.action === &#39;cancelByTokenForm&#39; &amp;&amp; params.token) {
+
       const values = sheet.getDataRange().getValues();
+
       let deleted = false;
-      for (let i = values.length - 1; i >= 1; i--) {
+
+      for (let i = values.length - 1; i &gt;= 1; i--) {
+
         if (String(values[i][9]) === String(params.token)) {
+
           sheet.deleteRow(i + 1);
+
           deleted = true;
+
           break;
+
         }
+
       }
-      const msg = deleted ? '予約をキャンセルしました。' : '該当する予約は見つかりませんでした。';
-      return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>キャンセル完了</title></head><body style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:20px;"><h2>' + msg + '</h2></body></html>');
+
+      const msg = deleted ? &#39;予約をキャンセルしました。&#39; : &#39;該当する予約は見つかりませんでした。&#39;;
+
+      return HtmlService.createHtmlOutput(&#39;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;ja&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;&lt;title&gt;キャンセル完了&lt;/title&gt;&lt;/head&gt;&lt;body style=&quot;font-family:sans-serif;max-width:520px;margin:40px auto;padding:20px;&quot;&gt;&lt;h2&gt;&#39; + msg + &#39;&lt;/h2&gt;&lt;/body&gt;&lt;/html&gt;&#39;);
+
     }
 
-    const payload = JSON.parse((e.postData && e.postData.contents) || '{}');
 
-    if (payload.action === 'create') {
+
+    const payload = JSON.parse((e.postData &amp;&amp; e.postData.contents) || &#39;{}&#39;);
+
+
+
+    if (payload.action === &#39;create&#39;) {
+
       const r = payload.reservation || {};
+
       const startM = Number(r.startMin);
+
       const endM = Number(r.endMin);
+
       if (
+
         !r.date || !r.roomId || isNaN(startM) || isNaN(endM) ||
-        endM <= startM || startM < 540 || endM > 1260 ||
+
+        endM &lt;= startM || startM &lt; 540 || endM &gt; 1260 ||
+
         startM % 30 !== 0 || endM % 30 !== 0 ||
-        !r.userName || !r.department || !r.email || !String(r.email).toLowerCase().endsWith('@law.kitakyu-u.ac.jp') || !r.purpose
+
+        !r.userName || !r.department || !r.email || !String(r.email).toLowerCase().endsWith(&#39;@law.kitakyu-u.ac.jp&#39;) || !r.purpose
+
       ) {
-        return jsonResponse_({ ok: false, error: 'invalid_input' });
+
+        return jsonResponse_({ ok: false, error: &#39;invalid_input&#39; });
+
       }
+
+
 
       const existing = readAllReservations_(sheet);
+
       const conflict = existing.find(
-        (item) => item.date === r.date && item.roomId === r.roomId && item.startMin < endM && item.endMin > startM
+
+        (item) =&gt; item.date === r.date &amp;&amp; item.roomId === r.roomId &amp;&amp; item.startMin &lt; endM &amp;&amp; item.endMin &gt; startM
+
       );
+
       if (conflict) {
-        return jsonResponse_({ ok: false, error: 'overlap', conflict: conflict, reservations: existing });
+
+        return jsonResponse_({ ok: false, error: &#39;overlap&#39;, conflict: conflict, reservations: existing });
+
       }
 
-      const id = r.id || ('res-' + Date.now());
+
+
+      const id = r.id || (&#39;res-&#39; + Date.now());
+
       const cancelToken = r.cancelToken || Utilities.getUuid();
+
       sheet.appendRow([
+
         id, r.date, r.roomId, startM, endM,
+
         r.userName, r.department, r.email, r.purpose, cancelToken, new Date()
+
       ]);
 
+
+
       const serviceUrl = ScriptApp.getService().getUrl();
+
       const cancelUrl = payload.cancelBaseUrl
-        ? (payload.cancelBaseUrl.replace(/[#?].*$/, '') + '#cancel=' + cancelToken)
-        : (serviceUrl + '?action=cancelPage&token=' + encodeURIComponent(cancelToken));
+
+        ? (payload.cancelBaseUrl.replace(/[#?].*$/, &#39;&#39;) + &#39;#cancel=&#39; + cancelToken)
+
+        : (serviceUrl + &#39;?action=cancelPage&amp;token=&#39; + encodeURIComponent(cancelToken));
+
+
 
       const roomName = ROOM_NAMES[r.roomId] || r.roomId;
-      const subject = '【施設予約完了】' + roomName + '（' + r.date + ' ' + formatMin_(startM) + '〜' + formatMin_(endM) + '）';
+
+      const subject = &#39;【施設予約完了】&#39; + roomName + &#39;（&#39; + r.date + &#39; &#39; + formatMin_(startM) + &#39;〜&#39; + formatMin_(endM) + &#39;）&#39;;
+
       const body = [
-        r.department + ' ' + r.userName + ' 様',
-        '',
-        '以下の内容で施設予約が確定しました。',
-        '',
-        '■ 予約情報',
-        '・部屋：' + roomName,
-        '・利用日：' + r.date,
-        '・利用時間：' + formatMin_(startM) + '〜' + formatMin_(endM),
-        '・予約者名：' + r.userName,
-        '・所属：' + r.department,
-        '・使用目的：' + r.purpose,
-        '',
-        '■ 予約のキャンセル',
-        'キャンセルする場合は以下のURLにアクセスしてください。',
+
+        r.department + &#39; &#39; + r.userName + &#39; 様&#39;,
+
+        &#39;&#39;,
+
+        &#39;以下の内容で施設予約が確定しました。&#39;,
+
+        &#39;&#39;,
+
+        &#39;■ 予約情報&#39;,
+
+        &#39;・部屋：&#39; + roomName,
+
+        &#39;・利用日：&#39; + r.date,
+
+        &#39;・利用時間：&#39; + formatMin_(startM) + &#39;〜&#39; + formatMin_(endM),
+
+        &#39;・予約者名：&#39; + r.userName,
+
+        &#39;・所属：&#39; + r.department,
+
+        &#39;・使用目的：&#39; + r.purpose,
+
+        &#39;&#39;,
+
+        &#39;■ 予約のキャンセル&#39;,
+
+        &#39;キャンセルする場合は以下のURLにアクセスしてください。&#39;,
+
         cancelUrl
-      ].join('\n');
+
+      ].join(&#39;\\n&#39;);
+
+
+
+      // GmailApp.sendEmailのfrom指定には、GoogleアカウントのGmail設定「名前(Send mail as)」に
+
+      // bunnkakaisoumu@outlook.jp を事前登録しておく必要があります。
 
       try {
+
         GmailApp.sendEmail(r.email, subject, body, {
+
           from: SENDER_EMAIL,
+
           replyTo: SENDER_EMAIL,
-          name: '施設予約システム'
+
+          name: &#39;施設予約システム&#39;
+
         });
+
       } catch (mailErr) {
+
         MailApp.sendEmail({ to: r.email, replyTo: SENDER_EMAIL, subject: subject, body: body });
+
       }
+
+
 
       return jsonResponse_({
+
         ok: true,
+
         id: id,
+
         cancelToken: cancelToken,
+
         cancelUrl: cancelUrl,
+
         reservations: readAllReservations_(sheet)
+
       });
+
     }
 
-    if (payload.action === 'cancel' || payload.action === 'cancelByToken') {
+
+
+    if (payload.action === &#39;cancel&#39; || payload.action === &#39;cancelByToken&#39;) {
+
       const values = sheet.getDataRange().getValues();
-      for (let i = values.length - 1; i >= 1; i--) {
-        const matchId = payload.action === 'cancel' && String(values[i][0]) === String(payload.id);
-        const matchToken = payload.action === 'cancelByToken' && String(values[i][9]) === String(payload.token);
+
+      for (let i = values.length - 1; i &gt;= 1; i--) {
+
+        const matchId = payload.action === &#39;cancel&#39; &amp;&amp; String(values[i][0]) === String(payload.id);
+
+        const matchToken = payload.action === &#39;cancelByToken&#39; &amp;&amp; String(values[i][9]) === String(payload.token);
+
         if (matchId || matchToken) {
+
           sheet.deleteRow(i + 1);
+
           break;
+
         }
+
       }
+
       return jsonResponse_({ ok: true, reservations: readAllReservations_(sheet) });
+
     }
 
-    return jsonResponse_({ ok: false, error: 'unknown_action' });
+
+
+    return jsonResponse_({ ok: false, error: &#39;unknown_action&#39; });
+
   } finally {
+
     lock.releaseLock();
+
   }
-}
+
+}`;
+
+
+
+    function formatDateISO(dateObj) {
+
+      const y = dateObj.getFullYear();
+
+      const m = String(dateObj.getMonth() + 1).padStart(2, &#39;0&#39;);
+
+      const d = String(dateObj.getDate()).padStart(2, &#39;0&#39;);
+
+      return `${y}-${m}-${d}`;
+
+    }
+
+
+
+    function getOffsetDateISO(offsetDays) {
+
+      const d = new Date();
+
+      d.setDate(d.getDate() + offsetDays);
+
+      return formatDateISO(d);
+
+    }
+
+
+
+    function formatDateJP(iso) {
+
+      if (!iso) return &#39;&#39;;
+
+      const [y, m, d] = iso.split(&#39;-&#39;).map(Number);
+
+      const dt = new Date(y, m - 1, d);
+
+      const weekdays = [&#39;日&#39;, &#39;月&#39;, &#39;火&#39;, &#39;水&#39;, &#39;木&#39;, &#39;金&#39;, &#39;土&#39;];
+
+      return `${y}年${m}月${d}日（${weekdays[dt.getDay()]}）`;
+
+    }
+
+
+
+    function formatMin(minutes) {
+
+      const h = Math.floor(minutes / 60);
+
+      const m = minutes % 60;
+
+      return `${String(h).padStart(2, &#39;0&#39;)}:${String(m).padStart(2, &#39;0&#39;)}`;
+
+    }
+
+
+
+    function formatDuration(diffMin) {
+
+      const h = Math.floor(diffMin / 60);
+
+      const m = diffMin % 60;
+
+      if (h &gt; 0 &amp;&amp; m &gt; 0) return `${h}時間${m}分`;
+
+      if (h &gt; 0) return `${h}時間`;
+
+      return `${m}分`;
+
+    }
+
+
+
+    function generateToken() {
+
+      if (window.crypto &amp;&amp; typeof window.crypto.randomUUID === &#39;function&#39;) {
+
+        return window.crypto.randomUUID();
+
+      }
+
+      return `tok-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+    }
+
+
+
+    function buildDefaultReservations() {
+
+      return [];
+
+    }
+
+
+
+    function loadReservations() {
+
+      try {
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+
+        if (raw) {
+
+          const parsed = JSON.parse(raw);
+
+          if (Array.isArray(parsed)) return parsed;
+
+        }
+
+      } catch (e) {
+
+        // Ignore storage errors
+
+      }
+
+      return buildDefaultReservations();
+
+    }
+
+
+
+    function saveReservations(list) {
+
+      try {
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+      } catch (e) {
+
+        // Ignore storage errors
+
+      }
+
+    }
+
+
+
+    function loadStorageValue(key) {
+
+      try {
+
+        return localStorage.getItem(key) || &#39;&#39;;
+
+      } catch (e) {
+
+        return &#39;&#39;;
+
+      }
+
+    }
+
+
+
+    function saveStorageValue(key, val) {
+
+      try {
+
+        if (val) localStorage.setItem(key, val);
+
+        else localStorage.removeItem(key);
+
+      } catch (e) {
+
+        // Ignore storage errors
+
+      }
+
+    }
+
+
+
+    const state = {
+
+      selectedDate: getOffsetDateISO(0),
+
+      selectedRoomId: ROOMS[0].id,
+
+      selectedStartMin: null,
+
+      selectedEndMin: null,
+
+      filterScope: &#39;selected-date&#39;,
+
+      confirmCancelId: null,
+
+      isSyncing: false,
+
+      gasUrl: loadStorageValue(GAS_URL_KEY) || DEFAULT_GAS_URL,
+
+      cancelBaseUrl: loadStorageValue(CANCEL_BASE_URL_KEY),
+
+      isOwnerMode: false,
+
+      cancelPageToken: null,
+
+      lastEmailToken: null,
+
+      reservations: loadReservations()
+
+    };
+
+
+
+    function findOverlappingReservation(date, roomId, startMin, endMin) {
+
+      return state.reservations.find(
+
+        (r) =&gt; r.date === date &amp;&amp; r.roomId === roomId &amp;&amp; r.startMin &lt; endMin &amp;&amp; r.endMin &gt; startMin
+
+      ) || null;
+
+    }
+
+
+
+    function getSlotReservation(date, roomId, slotStartMin) {
+
+      return state.reservations.find(
+
+        (r) =&gt; r.date === date &amp;&amp; r.roomId === roomId &amp;&amp; slotStartMin &gt;= r.startMin &amp;&amp; slotStartMin &lt; r.endMin
+
+      ) || null;
+
+    }
+
+
+
+    function getFirstAvailableStartMin(date, roomId) {
+
+      for (let m = OPEN_MIN; m &lt; CLOSE_MIN; m += STEP_MIN) {
+
+        if (!getSlotReservation(date, roomId, m)) return m;
+
+      }
+
+      return null;
+
+    }
+
+
+
+    function ensureValidSelection() {
+
+      const { selectedDate, selectedRoomId, selectedStartMin, selectedEndMin } = state;
+
+      if (
+
+        selectedStartMin !== null &amp;&amp;
+
+        selectedEndMin !== null &amp;&amp;
+
+        selectedEndMin &gt; selectedStartMin &amp;&amp;
+
+        !findOverlappingReservation(selectedDate, selectedRoomId, selectedStartMin, selectedEndMin)
+
+      ) {
+
+        return;
+
+      }
+
+      const firstFree = getFirstAvailableStartMin(selectedDate, selectedRoomId);
+
+      if (firstFree !== null) {
+
+        state.selectedStartMin = firstFree;
+
+        state.selectedEndMin = firstFree + STEP_MIN;
+
+      } else {
+
+        state.selectedStartMin = null;
+
+        state.selectedEndMin = null;
+
+      }
+
+    }
+
+
+
+    function showToast(message, type = &#39;success&#39;) {
+
+      const container = document.getElementById(&#39;toast-container&#39;);
+
+      const el = document.createElement(&#39;div&#39;);
+
+      const styles = type === &#39;error&#39;
+
+        ? &#39;bg-rose-600 text-white&#39;
+
+        : type === &#39;warning&#39;
+
+        ? &#39;bg-amber-600 text-white&#39;
+
+        : &#39;bg-slate-900 text-white&#39;;
+
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all ${styles}`;
+
+      el.innerHTML = `&lt;span&gt;${escapeHtml(message)}&lt;/span&gt;`;
+
+      container.appendChild(el);
+
+      setTimeout(() =&gt; {
+
+        el.remove();
+
+      }, 3500);
+
+    }
+
+
+
+    function escapeHtml(str) {
+
+      return String(str)
+
+        .replace(/&amp;/g, &#39;&amp;amp;&#39;)
+
+        .replace(/&lt;/g, &#39;&amp;lt;&#39;)
+
+        .replace(/&gt;/g, &#39;&amp;gt;&#39;)
+
+        .replace(/&quot;/g, &#39;&amp;quot;&#39;)
+
+        .replace(/&#39;/g, &#39;&amp;#39;&#39;);
+
+    }
+
+
+
+    function buildCancelUrl(token) {
+
+      if (state.cancelBaseUrl) {
+
+        return `${state.cancelBaseUrl.replace(/[#?].*$/, &#39;&#39;)}#cancel=${encodeURIComponent(token)}`;
+
+      }
+
+      if (state.gasUrl) {
+
+        return `${state.gasUrl}?action=cancelPage&amp;token=${encodeURIComponent(token)}`;
+
+      }
+
+      const base = window.location.href.split(&#39;#&#39;)[0].split(&#39;?&#39;)[0];
+
+      return `${base}#cancel=${encodeURIComponent(token)}`;
+
+    }
+
+
+
+    function buildEmailContent(reservation, cancelUrl) {
+
+      const room = ROOMS.find((r) =&gt; r.id === reservation.roomId);
+
+      const roomName = room ? room.name : reservation.roomId;
+
+      const subject = `【施設予約完了】${roomName}（${reservation.date} ${formatMin(reservation.startMin)}〜${formatMin(reservation.endMin)}）`;
+
+      const body = [
+
+        `${reservation.department} ${reservation.userName} 様`,
+
+        &#39;&#39;,
+
+        &#39;以下の内容で施設予約が確定しました。&#39;,
+
+        &#39;&#39;,
+
+        &#39;■ 予約情報&#39;,
+
+        `・部屋：${roomName}`,
+
+        `・利用日：${formatDateJP(reservation.date)}`,
+
+        `・利用時間：${formatMin(reservation.startMin)}〜${formatMin(reservation.endMin)}`,
+
+        `・予約者名：${reservation.userName}`,
+
+        `・所属：${reservation.department}`,
+
+        `・使用目的：${reservation.purpose}`,
+
+        &#39;&#39;,
+
+        &#39;■ 予約のキャンセル&#39;,
+
+        &#39;キャンセルする場合は以下のURLにアクセスしてください。&#39;,
+
+        cancelUrl
+
+      ].join(&#39;\n&#39;);
+
+      return { subject, body };
+
+    }
+
+
+
+    function openEmailPreviewModal(reservation, cancelUrl, sentViaGas) {
+
+      const { subject, body } = buildEmailContent(reservation, cancelUrl);
+
+      const statusNote = document.getElementById(&#39;email-status-note&#39;);
+
+      statusNote.textContent = sentViaGas
+
+        ? &#39;Googleスプレッドシートへ保存し、GAS経由で確認メールを送信しました。&#39;
+
+        : &#39;ローカル保存モードのため実際のメール送信は行われません（GAS連携時に自動送信されるメール内容のプレビューです）。&#39;;
+
+      document.getElementById(&#39;email-preview-from&#39;).textContent = SENDER_EMAIL;
+
+      document.getElementById(&#39;email-preview-to&#39;).textContent = reservation.email;
+
+      document.getElementById(&#39;email-preview-subject&#39;).textContent = subject;
+
+      document.getElementById(&#39;email-preview-body&#39;).textContent = body;
+
+      state.lastEmailToken = reservation.cancelToken;
+
+      document.getElementById(&#39;email-modal&#39;).classList.remove(&#39;hidden&#39;);
+
+      lucide.createIcons();
+
+    }
+
+
+
+    async function syncFromGas(showSuccessToast = false) {
+
+      if (!state.gasUrl) return false;
+
+      state.isSyncing = true;
+
+      renderSyncStatus();
+
+      try {
+
+        const res = await fetch(state.gasUrl, { method: &#39;GET&#39; });
+
+        const data = await res.json();
+
+        if (data &amp;&amp; data.ok &amp;&amp; Array.isArray(data.reservations)) {
+
+          state.reservations = data.reservations;
+
+          saveReservations(state.reservations);
+
+          ensureValidSelection();
+
+          if (showSuccessToast) showToast(&#39;Googleスプレッドシートと同期しました。&#39;);
+
+          return true;
+
+        }
+
+        showToast(&#39;スプレッドシートからのデータ取得に失敗しました。&#39;, &#39;error&#39;);
+
+        return false;
+
+      } catch (err) {
+
+        showToast(&#39;スプレッドシートへ接続できませんでした（URLや公開設定を確認してください）。&#39;, &#39;error&#39;);
+
+        return false;
+
+      } finally {
+
+        state.isSyncing = false;
+
+        renderAll();
+
+      }
+
+    }
+
+
+
+    async function postToGas(payload) {
+
+      const res = await fetch(state.gasUrl, {
+
+        method: &#39;POST&#39;,
+
+        headers: { &#39;Content-Type&#39;: &#39;text/plain;charset=utf-8&#39; },
+
+        body: JSON.stringify(payload)
+
+      });
+
+      return res.json();
+
+    }
+
+
+
+    function renderSyncStatus() {
+
+      const ownerControls = document.getElementById(&#39;owner-controls&#39;);
+
+      const badge = document.getElementById(&#39;sync-status-badge&#39;);
+
+      const syncBtn = document.getElementById(&#39;btn-sync-now&#39;);
+
+      if (state.isOwnerMode) {
+
+        ownerControls.classList.remove(&#39;hidden&#39;);
+
+        ownerControls.classList.add(&#39;flex&#39;);
+
+      } else {
+
+        ownerControls.classList.add(&#39;hidden&#39;);
+
+        ownerControls.classList.remove(&#39;flex&#39;);
+
+      }
+
+      if (state.gasUrl) {
+
+        badge.className = &#39;inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200&#39;;
+
+        badge.innerHTML = `&lt;span class=&quot;w-2 h-2 rounded-full ${state.isSyncing ? &#39;bg-amber-500 animate-pulse&#39; : &#39;bg-emerald-500&#39;}&quot;&gt;&lt;/span&gt;${state.isSyncing ? &#39;同期中...&#39; : &#39;スプレッドシート連携中&#39;}`;
+
+        syncBtn.classList.remove(&#39;hidden&#39;);
+
+      } else {
+
+        badge.className = &#39;inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600&#39;;
+
+        badge.innerHTML = &#39;&lt;span class=&quot;w-2 h-2 rounded-full bg-slate-400&quot;&gt;&lt;/span&gt;ローカル保存モード&#39;;
+
+        syncBtn.classList.add(&#39;hidden&#39;);
+
+      }
+
+    }
+
+
+
+    function renderDateControls() {
+
+      const dateInput = document.getElementById(&#39;date-input&#39;);
+
+      const formDate = document.getElementById(&#39;form-date&#39;);
+
+      const dateLabel = document.getElementById(&#39;selected-date-label&#39;);
+
+      const matrixBadge = document.getElementById(&#39;matrix-date-badge&#39;);
+
+
+
+      dateInput.value = state.selectedDate;
+
+      formDate.value = state.selectedDate;
+
+      const jp = formatDateJP(state.selectedDate);
+
+      dateLabel.textContent = jp;
+
+      matrixBadge.textContent = jp;
+
+
+
+      document.querySelectorAll(&#39;.quick-date-btn&#39;).forEach((btn) =&gt; {
+
+        const offset = Number(btn.dataset.dateOffset);
+
+        const iso = getOffsetDateISO(offset);
+
+        if (iso === state.selectedDate) {
+
+          btn.className = &#39;quick-date-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-indigo-600 bg-indigo-50 text-indigo-700 transition-colors&#39;;
+
+        } else {
+
+          btn.className = &#39;quick-date-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors&#39;;
+
+        }
+
+      });
+
+    }
+
+
+
+    function renderRoomCards() {
+
+      const container = document.getElementById(&#39;room-cards&#39;);
+
+      container.innerHTML = &#39;&#39;;
+
+
+
+      ROOMS.forEach((room) =&gt; {
+
+        let freeSlots = 0;
+
+        for (let m = OPEN_MIN; m &lt; CLOSE_MIN; m += STEP_MIN) {
+
+          if (!getSlotReservation(state.selectedDate, room.id, m)) freeSlots++;
+
+        }
+
+        const isSelected = room.id === state.selectedRoomId;
+
+        const btn = document.createElement(&#39;button&#39;);
+
+        btn.type = &#39;button&#39;;
+
+        btn.className = `text-left p-3.5 rounded-xl border transition-all ${
+
+          isSelected
+
+            ? &#39;border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20&#39;
+
+            : &#39;border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50&#39;
+
+        }`;
+
+        btn.innerHTML = `
+
+          &lt;div class=&quot;flex items-center justify-between gap-2 mb-1&quot;&gt;
+
+            &lt;span class=&quot;font-bold text-sm ${isSelected ? &#39;text-indigo-900&#39; : &#39;text-slate-900&#39;}&quot;&gt;${escapeHtml(room.name)}&lt;/span&gt;
+
+            &lt;span class=&quot;px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+
+              freeSlots &gt; 0 ? &#39;bg-emerald-50 text-emerald-700&#39; : &#39;bg-rose-50 text-rose-700&#39;
+
+            }&quot;&gt;空き ${freeSlots}/${TOTAL_SLOTS}&lt;/span&gt;
+
+          &lt;/div&gt;
+
+          &lt;div class=&quot;text-xs text-slate-500&quot;&gt;${escapeHtml(room.subtitle)}&lt;/div&gt;
+
+        `;
+
+        btn.addEventListener(&#39;click&#39;, () =&gt; {
+
+          state.selectedRoomId = room.id;
+
+          state.selectedStartMin = null;
+
+          state.selectedEndMin = null;
+
+          hideSlotFeedback();
+
+          ensureValidSelection();
+
+          renderAll();
+
+        });
+
+        container.appendChild(btn);
+
+      });
+
+    }
+
+
+
+    function showSlotFeedback(msg) {
+
+      const el = document.getElementById(&#39;slot-feedback&#39;);
+
+      el.innerHTML = `&lt;i data-lucide=&quot;alert-triangle&quot; class=&quot;w-4 h-4 shrink-0&quot;&gt;&lt;/i&gt;&lt;span&gt;${escapeHtml(msg)}&lt;/span&gt;`;
+
+      el.classList.remove(&#39;hidden&#39;);
+
+      lucide.createIcons();
+
+    }
+
+
+
+    function hideSlotFeedback() {
+
+      const el = document.getElementById(&#39;slot-feedback&#39;);
+
+      el.classList.add(&#39;hidden&#39;);
+
+    }
+
+
+
+    function renderSlotGrid() {
+
+      const grid = document.getElementById(&#39;slot-grid&#39;);
+
+      grid.innerHTML = &#39;&#39;;
+
+
+
+      for (let m = OPEN_MIN; m &lt; CLOSE_MIN; m += STEP_MIN) {
+
+        const res = getSlotReservation(state.selectedDate, state.selectedRoomId, m);
+
+        const isBooked = Boolean(res);
+
+        const isSelected =
+
+          !isBooked &amp;&amp;
+
+          state.selectedStartMin !== null &amp;&amp;
+
+          state.selectedEndMin !== null &amp;&amp;
+
+          m &gt;= state.selectedStartMin &amp;&amp;
+
+          m &lt; state.selectedEndMin;
+
+
+
+        const btn = document.createElement(&#39;button&#39;);
+
+        btn.type = &#39;button&#39;;
+
+        btn.disabled = isBooked;
+
+
+
+        if (isBooked) {
+
+          btn.className = &#39;slot-booked p-2 rounded-xl border border-slate-200 text-left cursor-not-allowed opacity-80&#39;;
+
+          btn.innerHTML = `
+
+            &lt;div class=&quot;text-xs font-bold text-slate-500&quot;&gt;${formatMin(m)}〜${formatMin(m + STEP_MIN)}&lt;/div&gt;
+
+            &lt;div class=&quot;text-[11px] font-semibold text-rose-600 mt-0.5 truncate&quot;&gt;予約済み&lt;/div&gt;
+
+            &lt;div class=&quot;text-[10px] text-slate-500 truncate&quot;&gt;${escapeHtml(res.department)} / ${escapeHtml(res.userName)}&lt;/div&gt;
+
+          `;
+
+        } else if (isSelected) {
+
+          btn.className = &#39;p-2 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-left shadow-sm transition-all&#39;;
+
+          btn.innerHTML = `
+
+            &lt;div class=&quot;text-xs font-bold&quot;&gt;${formatMin(m)}〜${formatMin(m + STEP_MIN)}&lt;/div&gt;
+
+            &lt;div class=&quot;text-[11px] font-medium text-indigo-100 mt-0.5&quot;&gt;選択中&lt;/div&gt;
+
+          `;
+
+        } else {
+
+          btn.className = &#39;p-2 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 text-left transition-all&#39;;
+
+          btn.innerHTML = `
+
+            &lt;div class=&quot;text-xs font-bold text-slate-800&quot;&gt;${formatMin(m)}〜${formatMin(m + STEP_MIN)}&lt;/div&gt;
+
+            &lt;div class=&quot;text-[11px] font-medium text-emerald-600 mt-0.5&quot;&gt;予約可能&lt;/div&gt;
+
+          `;
+
+        }
+
+
+
+        if (!isBooked) {
+
+          btn.addEventListener(&#39;click&#39;, () =&gt; {
+
+            hideSlotFeedback();
+
+            if (
+
+              state.selectedStartMin !== null &amp;&amp;
+
+              state.selectedEndMin === state.selectedStartMin + STEP_MIN &amp;&amp;
+
+              m &gt; state.selectedStartMin
+
+            ) {
+
+              const conflict = findOverlappingReservation(
+
+                state.selectedDate,
+
+                state.selectedRoomId,
+
+                state.selectedStartMin,
+
+                m + STEP_MIN
+
+              );
+
+              if (conflict) {
+
+                showSlotFeedback(
+
+                  `${formatMin(conflict.startMin)}〜${formatMin(conflict.endMin)}に既存の予約があるため、連続選択できません。開始時刻を${formatMin(m)}に変更しました。`
+
+                );
+
+                state.selectedStartMin = m;
+
+                state.selectedEndMin = m + STEP_MIN;
+
+              } else {
+
+                state.selectedEndMin = m + STEP_MIN;
+
+              }
+
+            } else {
+
+              state.selectedStartMin = m;
+
+              state.selectedEndMin = m + STEP_MIN;
+
+            }
+
+            renderAll();
+
+          });
+
+        }
+
+
+
+        grid.appendChild(btn);
+
+      }
+
+    }
+
+
+
+    function renderFormControls() {
+
+      const formRoom = document.getElementById(&#39;form-room&#39;);
+
+      const formStart = document.getElementById(&#39;form-start&#39;);
+
+      const formEnd = document.getElementById(&#39;form-end&#39;);
+
+      const badge = document.getElementById(&#39;form-availability-badge&#39;);
+
+      const submitBtn = document.getElementById(&#39;btn-submit&#39;);
+
+      const submitLabel = document.getElementById(&#39;btn-submit-label&#39;);
+
+
+
+      formRoom.innerHTML = ROOMS.map(
+
+        (r) =&gt; `&lt;option value=&quot;${r.id}&quot; ${r.id === state.selectedRoomId ? &#39;selected&#39; : &#39;&#39;}&gt;${escapeHtml(r.name)}&lt;/option&gt;`
+
+      ).join(&#39;&#39;);
+
+
+
+      let startOptionsHtml = &#39;&#39;;
+
+      let hasAnyAvailable = false;
+
+      for (let m = OPEN_MIN; m &lt; CLOSE_MIN; m += STEP_MIN) {
+
+        const res = getSlotReservation(state.selectedDate, state.selectedRoomId, m);
+
+        const disabled = Boolean(res);
+
+        if (!disabled) hasAnyAvailable = true;
+
+        const selected = state.selectedStartMin === m ? &#39;selected&#39; : &#39;&#39;;
+
+        const label = disabled ? `${formatMin(m)}（予約済み）` : formatMin(m);
+
+        startOptionsHtml += `&lt;option value=&quot;${m}&quot; ${disabled ? &#39;disabled&#39; : &#39;&#39;} ${selected}&gt;${label}&lt;/option&gt;`;
+
+      }
+
+      if (!hasAnyAvailable) {
+
+        startOptionsHtml = &#39;&lt;option value=&quot;&quot; selected disabled&gt;空き枠がありません&lt;/option&gt;&#39;;
+
+      }
+
+      formStart.innerHTML = startOptionsHtml;
+
+      formStart.disabled = !hasAnyAvailable;
+
+
+
+      let endOptionsHtml = &#39;&#39;;
+
+      if (state.selectedStartMin !== null) {
+
+        for (let endM = state.selectedStartMin + STEP_MIN; endM &lt;= CLOSE_MIN; endM += STEP_MIN) {
+
+          const conflict = findOverlappingReservation(
+
+            state.selectedDate,
+
+            state.selectedRoomId,
+
+            state.selectedStartMin,
+
+            endM
+
+          );
+
+          const disabled = Boolean(conflict);
+
+          const selected = state.selectedEndMin === endM ? &#39;selected&#39; : &#39;&#39;;
+
+          const label = disabled ? `${formatMin(endM)}（重複のため不可）` : formatMin(endM);
+
+          endOptionsHtml += `&lt;option value=&quot;${endM}&quot; ${disabled ? &#39;disabled&#39; : &#39;&#39;} ${selected}&gt;${label}&lt;/option&gt;`;
+
+        }
+
+        formEnd.disabled = false;
+
+      } else {
+
+        endOptionsHtml = &#39;&lt;option value=&quot;&quot; selected disabled&gt;--:--&lt;/option&gt;&#39;;
+
+        formEnd.disabled = true;
+
+      }
+
+      formEnd.innerHTML = endOptionsHtml;
+
+
+
+      submitLabel.textContent = state.gasUrl ? &#39;スプレッドシートに予約を保存・メール送信&#39; : &#39;この内容で予約を確定する&#39;;
+
+
+
+      if (!hasAnyAvailable || state.selectedStartMin === null || state.selectedEndMin === null) {
+
+        badge.className = &#39;p-3 rounded-xl text-xs font-medium flex items-center gap-2 bg-rose-50 border border-rose-200 text-rose-700&#39;;
+
+        badge.innerHTML = &#39;&lt;i data-lucide=&quot;x-circle&quot; class=&quot;w-4 h-4 shrink-0&quot;&gt;&lt;/i&gt;&lt;span&gt;選択中の日付・部屋には空き枠がありません。&lt;/span&gt;&#39;;
+
+        submitBtn.disabled = true;
+
+      } else {
+
+        const conflict = findOverlappingReservation(
+
+          state.selectedDate,
+
+          state.selectedRoomId,
+
+          state.selectedStartMin,
+
+          state.selectedEndMin
+
+        );
+
+        if (conflict) {
+
+          badge.className = &#39;p-3 rounded-xl text-xs font-medium flex items-center gap-2 bg-rose-50 border border-rose-200 text-rose-700&#39;;
+
+          badge.innerHTML = `&lt;i data-lucide=&quot;alert-circle&quot; class=&quot;w-4 h-4 shrink-0&quot;&gt;&lt;/i&gt;&lt;span&gt;${formatMin(conflict.startMin)}〜${formatMin(conflict.endMin)}の予約と重複しています。&lt;/span&gt;`;
+
+          submitBtn.disabled = true;
+
+        } else {
+
+          const dur = state.selectedEndMin - state.selectedStartMin;
+
+          badge.className = &#39;p-3 rounded-xl text-xs font-medium flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800&#39;;
+
+          badge.innerHTML = `&lt;i data-lucide=&quot;check-circle&quot; class=&quot;w-4 h-4 shrink-0&quot;&gt;&lt;/i&gt;&lt;span&gt;予約可能：${formatMin(state.selectedStartMin)}〜${formatMin(state.selectedEndMin)}（${formatDuration(dur)}）&lt;/span&gt;`;
+
+          submitBtn.disabled = state.isSyncing;
+
+        }
+
+      }
+
+    }
+
+
+
+    function renderMatrix() {
+
+      const header = document.getElementById(&#39;matrix-header&#39;);
+
+      const body = document.getElementById(&#39;matrix-body&#39;);
+
+
+
+      let headerHtml = &#39;&lt;th class=&quot;py-2.5 px-3 text-left font-semibold border-b border-slate-200 sticky left-0 bg-slate-50 z-10 min-w-[90px]&quot;&gt;部屋&lt;/th&gt;&#39;;
+
+      for (let m = OPEN_MIN; m &lt; CLOSE_MIN; m += STEP_MIN) {
+
+        headerHtml += `&lt;th class=&quot;py-2.5 px-1 text-center font-semibold border-b border-slate-200&quot;&gt;${formatMin(m)}&lt;/th&gt;`;
+
+      }
+
+      header.innerHTML = headerHtml;
+
+
+
+      body.innerHTML = &#39;&#39;;
+
+      ROOMS.forEach((room) =&gt; {
+
+        const tr = document.createElement(&#39;tr&#39;);
+
+        tr.className = room.id === state.selectedRoomId ? &#39;bg-indigo-50/30&#39; : &#39;hover:bg-slate-50/60&#39;;
+
+
+
+        const nameTd = document.createElement(&#39;td&#39;);
+
+        nameTd.className = &#39;py-2.5 px-3 font-semibold text-slate-800 border-r border-slate-100 sticky left-0 bg-white z-10&#39;;
+
+        nameTd.textContent = room.name;
+
+        tr.appendChild(nameTd);
+
+
+
+        for (let m = OPEN_MIN; m &lt; CLOSE_MIN; m += STEP_MIN) {
+
+          const td = document.createElement(&#39;td&#39;);
+
+          td.className = &#39;p-0.5 text-center border-r border-slate-100 last:border-r-0&#39;;
+
+          const res = getSlotReservation(state.selectedDate, room.id, m);
+
+
+
+          if (res) {
+
+            const div = document.createElement(&#39;div&#39;);
+
+            div.className = &#39;slot-booked h-7 rounded border border-slate-200 flex items-center justify-center text-[10px] font-medium text-slate-500 cursor-not-allowed&#39;;
+
+            div.title = `${res.department} ${res.userName}（${res.purpose}）`;
+
+            div.textContent = &#39;済&#39;;
+
+            td.appendChild(div);
+
+          } else {
+
+            const isSelected =
+
+              room.id === state.selectedRoomId &amp;&amp;
+
+              state.selectedStartMin !== null &amp;&amp;
+
+              state.selectedEndMin !== null &amp;&amp;
+
+              m &gt;= state.selectedStartMin &amp;&amp;
+
+              m &lt; state.selectedEndMin;
+
+
+
+            const btn = document.createElement(&#39;button&#39;);
+
+            btn.type = &#39;button&#39;;
+
+            btn.className = isSelected
+
+              ? &#39;w-full h-7 rounded bg-indigo-600 text-white text-[10px] font-bold shadow-sm&#39;
+
+              : &#39;w-full h-7 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-medium border border-emerald-200/70 transition-colors&#39;;
+
+            btn.textContent = isSelected ? &#39;選択&#39; : &#39;空&#39;;
+
+            btn.addEventListener(&#39;click&#39;, () =&gt; {
+
+              state.selectedRoomId = room.id;
+
+              state.selectedStartMin = m;
+
+              state.selectedEndMin = m + STEP_MIN;
+
+              hideSlotFeedback();
+
+              renderAll();
+
+            });
+
+            td.appendChild(btn);
+
+          }
+
+
+
+          tr.appendChild(td);
+
+        }
+
+        body.appendChild(tr);
+
+      });
+
+    }
+
+
+
+    function renderReservationList() {
+
+      const container = document.getElementById(&#39;reservation-list&#39;);
+
+      const countBadge = document.getElementById(&#39;reservation-count&#39;);
+
+
+
+      const filtered = state.reservations
+
+        .filter((r) =&gt; state.filterScope === &#39;all&#39; || r.date === state.selectedDate)
+
+        .sort((a, b) =&gt; a.date.localeCompare(b.date) || a.startMin - b.startMin || a.roomId.localeCompare(b.roomId));
+
+
+
+      countBadge.textContent = `${filtered.length}件`;
+
+
+
+      if (filtered.length === 0) {
+
+        container.innerHTML = &#39;&lt;div class=&quot;py-8 text-center text-sm text-slate-400&quot;&gt;表示する予約はありません。&lt;/div&gt;&#39;;
+
+        return;
+
+      }
+
+
+
+      container.innerHTML = &#39;&#39;;
+
+      filtered.forEach((res) =&gt; {
+
+        const room = ROOMS.find((rm) =&gt; rm.id === res.roomId);
+
+        const roomName = room ? room.name : res.roomId;
+
+
+
+        const card = document.createElement(&#39;div&#39;);
+
+        card.className = &#39;p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3&#39;;
+
+        card.innerHTML = `
+
+          &lt;div class=&quot;space-y-1&quot;&gt;
+
+            &lt;div class=&quot;flex flex-wrap items-center gap-2&quot;&gt;
+
+              &lt;span class=&quot;px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold&quot;&gt;${escapeHtml(roomName)}&lt;/span&gt;
+
+              &lt;span class=&quot;text-xs font-semibold text-slate-700&quot;&gt;${formatDateJP(res.date)}&lt;/span&gt;
+
+              &lt;span class=&quot;text-xs font-bold text-slate-900&quot;&gt;${formatMin(res.startMin)}〜${formatMin(res.endMin)}&lt;/span&gt;
+
+            &lt;/div&gt;
+
+            &lt;div class=&quot;text-xs text-slate-600&quot;&gt;
+
+              &lt;span class=&quot;font-medium text-slate-800&quot;&gt;${escapeHtml(res.department)} / ${escapeHtml(res.userName)}&lt;/span&gt; ・ ${escapeHtml(res.purpose)}
+
+            &lt;/div&gt;
+
+          &lt;/div&gt;
+
+        `;
+
+
+
+        container.appendChild(card);
+
+      });
+
+    }
+
+
+
+    async function cancelReservationByIdOrToken({ id = null, token = null }) {
+
+      if (state.gasUrl) {
+
+        state.isSyncing = true;
+
+        renderSyncStatus();
+
+        try {
+
+          const payload = token ? { action: &#39;cancelByToken&#39;, token } : { action: &#39;cancel&#39;, id };
+
+          const data = await postToGas(payload);
+
+          if (data &amp;&amp; data.ok &amp;&amp; Array.isArray(data.reservations)) {
+
+            state.reservations = data.reservations;
+
+          } else {
+
+            showToast(&#39;スプレッドシート上の予約取消に失敗しました。&#39;, &#39;error&#39;);
+
+            state.isSyncing = false;
+
+            renderAll();
+
+            return false;
+
+          }
+
+        } catch (err) {
+
+          showToast(&#39;スプレッドシートとの通信に失敗しました。&#39;, &#39;error&#39;);
+
+          state.isSyncing = false;
+
+          renderAll();
+
+          return false;
+
+        }
+
+        state.isSyncing = false;
+
+      } else {
+
+        state.reservations = state.reservations.filter((item) =&gt;
+
+          token ? item.cancelToken !== token : item.id !== id
+
+        );
+
+      }
+
+
+
+      state.confirmCancelId = null;
+
+      saveReservations(state.reservations);
+
+      ensureValidSelection();
+
+      showToast(&#39;予約を取り消しました。該当枠が再度選択可能になりました。&#39;);
+
+      renderAll();
+
+      return true;
+
+    }
+
+
+
+    function openCancelPage(token) {
+
+      state.cancelPageToken = token;
+
+      window.location.hash = `cancel=${encodeURIComponent(token)}`;
+
+      renderViewMode();
+
+    }
+
+
+
+    function closeCancelPage() {
+
+      state.cancelPageToken = null;
+
+      if (window.location.hash.startsWith(&#39;#cancel=&#39;)) {
+
+        history.replaceState(null, &#39;&#39;, window.location.pathname + window.location.search);
+
+      }
+
+      renderViewMode();
+
+    }
+
+
+
+    function renderCancelPage() {
+
+      const container = document.getElementById(&#39;cancel-page-content&#39;);
+
+      const target = state.reservations.find((r) =&gt; r.cancelToken === state.cancelPageToken);
+
+
+
+      if (!target) {
+
+        container.innerHTML = `
+
+          &lt;div class=&quot;p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600&quot;&gt;
+
+            該当する予約が見つかりません。すでにキャンセル済みか、URLが無効です。
+
+          &lt;/div&gt;
+
+        `;
+
+        return;
+
+      }
+
+
+
+      const room = ROOMS.find((rm) =&gt; rm.id === target.roomId);
+
+      const roomName = room ? room.name : target.roomId;
+
+
+
+      container.innerHTML = `
+
+        &lt;div class=&quot;p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm&quot;&gt;
+
+          &lt;div class=&quot;flex justify-between gap-2&quot;&gt;&lt;span class=&quot;text-slate-500&quot;&gt;部屋&lt;/span&gt;&lt;span class=&quot;font-bold text-slate-900&quot;&gt;${escapeHtml(roomName)}&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div class=&quot;flex justify-between gap-2&quot;&gt;&lt;span class=&quot;text-slate-500&quot;&gt;利用日&lt;/span&gt;&lt;span class=&quot;font-semibold text-slate-900&quot;&gt;${formatDateJP(target.date)}&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div class=&quot;flex justify-between gap-2&quot;&gt;&lt;span class=&quot;text-slate-500&quot;&gt;利用時間&lt;/span&gt;&lt;span class=&quot;font-bold text-indigo-700&quot;&gt;${formatMin(target.startMin)}〜${formatMin(target.endMin)}&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div class=&quot;flex justify-between gap-2&quot;&gt;&lt;span class=&quot;text-slate-500&quot;&gt;予約者名&lt;/span&gt;&lt;span class=&quot;text-slate-900&quot;&gt;${escapeHtml(target.userName)}&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div class=&quot;flex justify-between gap-2&quot;&gt;&lt;span class=&quot;text-slate-500&quot;&gt;所属&lt;/span&gt;&lt;span class=&quot;text-slate-900&quot;&gt;${escapeHtml(target.department)}&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div class=&quot;flex justify-between gap-2&quot;&gt;&lt;span class=&quot;text-slate-500&quot;&gt;メールアドレス&lt;/span&gt;&lt;span class=&quot;text-slate-900&quot;&gt;${escapeHtml(target.email)}&lt;/span&gt;&lt;/div&gt;
+
+          &lt;div class=&quot;flex justify-between gap-2&quot;&gt;&lt;span class=&quot;text-slate-500&quot;&gt;使用目的&lt;/span&gt;&lt;span class=&quot;text-slate-900&quot;&gt;${escapeHtml(target.purpose)}&lt;/span&gt;&lt;/div&gt;
+
+        &lt;/div&gt;
+
+        &lt;button id=&quot;btn-execute-cancel-page&quot; type=&quot;button&quot; class=&quot;w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors&quot;&gt;
+
+          この予約をキャンセルする
+
+        &lt;/button&gt;
+
+      `;
+
+
+
+      document.getElementById(&#39;btn-execute-cancel-page&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
+
+        const ok = await cancelReservationByIdOrToken({ token: target.cancelToken });
+
+        if (ok) {
+
+          container.innerHTML = `
+
+            &lt;div class=&quot;p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium&quot;&gt;
+
+              予約のキャンセルが完了しました。該当の時間帯は再び予約可能になりました。
+
+            &lt;/div&gt;
+
+          `;
+
+        }
+
+      });
+
+    }
+
+
+
+    function renderViewMode() {
+
+      const mainView = document.getElementById(&#39;main-booking-view&#39;);
+
+      const cancelView = document.getElementById(&#39;cancel-page-view&#39;);
+
+      if (state.cancelPageToken) {
+
+        mainView.classList.add(&#39;hidden&#39;);
+
+        cancelView.classList.remove(&#39;hidden&#39;);
+
+        renderCancelPage();
+
+      } else {
+
+        cancelView.classList.add(&#39;hidden&#39;);
+
+        mainView.classList.remove(&#39;hidden&#39;);
+
+      }
+
+      lucide.createIcons();
+
+    }
+
+
+
+    function renderAll() {
+
+      renderSyncStatus();
+
+      renderDateControls();
+
+      renderRoomCards();
+
+      renderSlotGrid();
+
+      renderFormControls();
+
+      renderMatrix();
+
+      renderReservationList();
+
+      renderViewMode();
+
+    }
+
+
+
+    // GAS Modal Controls
+
+    document.getElementById(&#39;gas-code-block&#39;).textContent = GAS_SCRIPT_TEMPLATE;
+
+
+
+    document.getElementById(&#39;btn-open-gas-modal&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      document.getElementById(&#39;gas-url-input&#39;).value = state.gasUrl;
+
+      document.getElementById(&#39;cancel-base-url-input&#39;).value = state.cancelBaseUrl;
+
+      document.getElementById(&#39;gas-url-error&#39;).classList.add(&#39;hidden&#39;);
+
+      document.getElementById(&#39;gas-modal&#39;).classList.remove(&#39;hidden&#39;);
+
+      lucide.createIcons();
+
+    });
+
+
+
+    document.getElementById(&#39;btn-close-gas-modal&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      document.getElementById(&#39;gas-modal&#39;).classList.add(&#39;hidden&#39;);
+
+    });
+
+
+
+    document.getElementById(&#39;btn-save-gas-url&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
+
+      const input = document.getElementById(&#39;gas-url-input&#39;).value.trim();
+
+      const cancelBase = document.getElementById(&#39;cancel-base-url-input&#39;).value.trim();
+
+      const errEl = document.getElementById(&#39;gas-url-error&#39;);
+
+      errEl.classList.add(&#39;hidden&#39;);
+
+
+
+      if (!input.startsWith(&#39;https://script.google.com/&#39;)) {
+
+        errEl.textContent = &#39;「https://script.google.com/」から始まるGASウェブアプリURLを入力してください。&#39;;
+
+        errEl.classList.remove(&#39;hidden&#39;);
+
+        return;
+
+      }
+
+      state.gasUrl = input;
+
+      state.cancelBaseUrl = cancelBase;
+
+      saveStorageValue(GAS_URL_KEY, input);
+
+      saveStorageValue(CANCEL_BASE_URL_KEY, cancelBase);
+
+      const ok = await syncFromGas(true);
+
+      if (ok) {
+
+        document.getElementById(&#39;gas-modal&#39;).classList.add(&#39;hidden&#39;);
+
+      }
+
+    });
+
+
+
+    document.getElementById(&#39;btn-disconnect-gas&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      state.gasUrl = &#39;&#39;;
+
+      state.cancelBaseUrl = &#39;&#39;;
+
+      saveStorageValue(GAS_URL_KEY, &#39;&#39;);
+
+      saveStorageValue(CANCEL_BASE_URL_KEY, &#39;&#39;);
+
+      state.reservations = loadReservations();
+
+      ensureValidSelection();
+
+      document.getElementById(&#39;gas-modal&#39;).classList.add(&#39;hidden&#39;);
+
+      showToast(&#39;ローカル保存モードに切り替えました。&#39;);
+
+      renderAll();
+
+    });
+
+
+
+    document.getElementById(&#39;btn-sync-now&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      syncFromGas(true);
+
+    });
+
+
+
+    document.getElementById(&#39;btn-copy-gas-code&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
+
+      try {
+
+        await navigator.clipboard.writeText(GAS_SCRIPT_TEMPLATE);
+
+        showToast(&#39;GASコードをクリップボードにコピーしました。&#39;);
+
+      } catch (e) {
+
+        const textarea = document.createElement(&#39;textarea&#39;);
+
+        textarea.value = GAS_SCRIPT_TEMPLATE;
+
+        document.body.appendChild(textarea);
+
+        textarea.select();
+
+        document.execCommand(&#39;copy&#39;);
+
+        textarea.remove();
+
+        showToast(&#39;GASコードをクリップボードにコピーしました。&#39;);
+
+      }
+
+    });
+
+
+
+    // Email Modal &amp; Cancel Page Controls
+
+    document.getElementById(&#39;btn-close-email-modal&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      document.getElementById(&#39;email-modal&#39;).classList.add(&#39;hidden&#39;);
+
+    });
+
+    document.getElementById(&#39;btn-ok-email-modal&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      document.getElementById(&#39;email-modal&#39;).classList.add(&#39;hidden&#39;);
+
+    });
+
+    document.getElementById(&#39;btn-open-cancel-from-email&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      document.getElementById(&#39;email-modal&#39;).classList.add(&#39;hidden&#39;);
+
+      if (state.lastEmailToken) {
+
+        openCancelPage(state.lastEmailToken);
+
+      }
+
+    });
+
+    document.getElementById(&#39;btn-back-to-booking&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      closeCancelPage();
+
+    });
+
+
+
+    // Booking Form &amp; Grid Listeners
+
+    document.getElementById(&#39;date-input&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
+
+      if (!e.target.value) return;
+
+      state.selectedDate = e.target.value;
+
+      state.selectedStartMin = null;
+
+      state.selectedEndMin = null;
+
+      hideSlotFeedback();
+
+      ensureValidSelection();
+
+      renderAll();
+
+    });
+
+
+
+    document.getElementById(&#39;form-date&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
+
+      if (!e.target.value) return;
+
+      state.selectedDate = e.target.value;
+
+      state.selectedStartMin = null;
+
+      state.selectedEndMin = null;
+
+      hideSlotFeedback();
+
+      ensureValidSelection();
+
+      renderAll();
+
+    });
+
+
+
+    document.querySelectorAll(&#39;.quick-date-btn&#39;).forEach((btn) =&gt; {
+
+      btn.addEventListener(&#39;click&#39;, () =&gt; {
+
+        const offset = Number(btn.dataset.dateOffset);
+
+        state.selectedDate = getOffsetDateISO(offset);
+
+        state.selectedStartMin = null;
+
+        state.selectedEndMin = null;
+
+        hideSlotFeedback();
+
+        ensureValidSelection();
+
+        renderAll();
+
+      });
+
+    });
+
+
+
+    document.getElementById(&#39;form-room&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
+
+      state.selectedRoomId = e.target.value;
+
+      state.selectedStartMin = null;
+
+      state.selectedEndMin = null;
+
+      hideSlotFeedback();
+
+      ensureValidSelection();
+
+      renderAll();
+
+    });
+
+
+
+    document.getElementById(&#39;form-start&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
+
+      const startM = Number(e.target.value);
+
+      const prevDur = state.selectedEndMin &amp;&amp; state.selectedStartMin !== null ? Math.max(STEP_MIN, state.selectedEndMin - state.selectedStartMin) : STEP_MIN;
+
+      state.selectedStartMin = startM;
+
+      let targetEnd = Math.min(CLOSE_MIN, startM + prevDur);
+
+      while (targetEnd &gt; startM + STEP_MIN &amp;&amp; findOverlappingReservation(state.selectedDate, state.selectedRoomId, startM, targetEnd)) {
+
+        targetEnd -= STEP_MIN;
+
+      }
+
+      state.selectedEndMin = targetEnd;
+
+      hideSlotFeedback();
+
+      renderAll();
+
+    });
+
+
+
+    document.getElementById(&#39;form-end&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
+
+      state.selectedEndMin = Number(e.target.value);
+
+      hideSlotFeedback();
+
+      renderAll();
+
+    });
+
+
+
+    document.getElementById(&#39;filter-scope&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
+
+      state.filterScope = e.target.value;
+
+      renderReservationList();
+
+    });
+
+
+
+    document.getElementById(&#39;btn-reset-demo&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+
+      if (state.gasUrl) {
+
+        showToast(&#39;スプレッドシート連携中はローカルリセットを行いません。&#39;, &#39;warning&#39;);
+
+        return;
+
+      }
+
+      state.reservations = buildDefaultReservations();
+
+      state.confirmCancelId = null;
+
+      saveReservations(state.reservations);
+
+      ensureValidSelection();
+
+      showToast(&#39;予約データを空にしました。&#39;);
+
+      renderAll();
+
+    });
+
+
+
+    document.getElementById(&#39;reservation-form&#39;).addEventListener(&#39;submit&#39;, async (e) =&gt; {
+
+      e.preventDefault();
+
+      const errorBox = document.getElementById(&#39;form-error&#39;);
+
+      errorBox.classList.add(&#39;hidden&#39;);
+
+
+
+      const name = document.getElementById(&#39;form-name&#39;).value.trim();
+
+      const department = document.getElementById(&#39;form-department&#39;).value.trim();
+
+      const emailLocalRaw = document.getElementById(&#39;form-email&#39;).value.trim();
+
+      const emailLocal = emailLocalRaw.endsWith(EMAIL_DOMAIN)
+
+        ? emailLocalRaw.slice(0, -EMAIL_DOMAIN.length)
+
+        : emailLocalRaw;
+
+      const purpose = document.getElementById(&#39;form-purpose&#39;).value.trim();
+
+      const startM = state.selectedStartMin;
+
+      const endM = state.selectedEndMin;
+
+
+
+      if (startM === null || endM === null || endM &lt;= startM) {
+
+        errorBox.textContent = &#39;有効な利用時間帯を選択してください。&#39;;
+
+        errorBox.classList.remove(&#39;hidden&#39;);
+
+        return;
+
+      }
+
+
+
+      if (!name || !department || !emailLocal || !purpose) {
+
+        errorBox.textContent = &#39;予約者名、所属、メールアドレス、使用目的をすべて入力してください。&#39;;
+
+        errorBox.classList.remove(&#39;hidden&#39;);
+
+        return;
+
+      }
+
+
+
+      if (!/^[a-zA-Z0-9._+-]+$/.test(emailLocal)) {
+
+        errorBox.textContent = &#39;メールアドレスの「@law.kitakyu-u.ac.jp」より前の部分のみを半角英数字・記号（._+-）で入力してください。&#39;;
+
+        errorBox.classList.remove(&#39;hidden&#39;);
+
+        return;
+
+      }
+
+
+
+      const email = `${emailLocal}${EMAIL_DOMAIN}`;
+
+
+
+      const conflict = findOverlappingReservation(state.selectedDate, state.selectedRoomId, startM, endM);
+
+      if (conflict) {
+
+        errorBox.textContent = `重複エラー：${formatMin(conflict.startMin)}〜${formatMin(conflict.endMin)}は既に予約されています。`;
+
+        errorBox.classList.remove(&#39;hidden&#39;);
+
+        renderAll();
+
+        return;
+
+      }
+
+
+
+      const cancelToken = generateToken();
+
+      const newReservation = {
+
+        id: `res-${Date.now()}`,
+
+        date: state.selectedDate,
+
+        roomId: state.selectedRoomId,
+
+        startMin: startM,
+
+        endMin: endM,
+
+        userName: name,
+
+        department: department,
+
+        email: email,
+
+        purpose: purpose,
+
+        cancelToken: cancelToken
+
+      };
+
+
+
+      let finalCancelUrl = buildCancelUrl(cancelToken);
+
+      let sentViaGas = false;
+
+
+
+      if (state.gasUrl) {
+
+        state.isSyncing = true;
+
+        renderAll();
+
+        try {
+
+          const data = await postToGas({
+
+            action: &#39;create&#39;,
+
+            reservation: newReservation,
+
+            cancelBaseUrl: state.cancelBaseUrl || &#39;&#39;
+
+          });
+
+          state.isSyncing = false;
+
+          if (!data || !data.ok) {
+
+            if (data &amp;&amp; data.error === &#39;overlap&#39;) {
+
+              if (Array.isArray(data.reservations)) {
+
+                state.reservations = data.reservations;
+
+                saveReservations(state.reservations);
+
+              }
+
+              errorBox.textContent = &#39;他の利用者と予約が重複しました。最新の空き状況に更新しました。&#39;;
+
+            } else {
+
+              errorBox.textContent = &#39;スプレッドシートへの保存に失敗しました。&#39;;
+
+            }
+
+            errorBox.classList.remove(&#39;hidden&#39;);
+
+            ensureValidSelection();
+
+            renderAll();
+
+            return;
+
+          }
+
+          if (data.cancelUrl) finalCancelUrl = data.cancelUrl;
+
+          if (Array.isArray(data.reservations)) {
+
+            state.reservations = data.reservations;
+
+          } else {
+
+            state.reservations.push(newReservation);
+
+          }
+
+          sentViaGas = true;
+
+        } catch (err) {
+
+          state.isSyncing = false;
+
+          errorBox.textContent = &#39;スプレッドシートとの通信に失敗しました。&#39;;
+
+          errorBox.classList.remove(&#39;hidden&#39;);
+
+          renderAll();
+
+          return;
+
+        }
+
+      } else {
+
+        state.reservations.push(newReservation);
+
+      }
+
+
+
+      saveReservations(state.reservations);
+
+      document.getElementById(&#39;form-name&#39;).value = &#39;&#39;;
+
+      document.getElementById(&#39;form-department&#39;).value = &#39;&#39;;
+
+      document.getElementById(&#39;form-email&#39;).value = &#39;&#39;;
+
+      document.getElementById(&#39;form-purpose&#39;).value = &#39;&#39;;
+
+      state.selectedStartMin = null;
+
+      state.selectedEndMin = null;
+
+      ensureValidSelection();
+
+
+
+      const room = ROOMS.find((r) =&gt; r.id === newReservation.roomId);
+
+      showToast(`${room ? room.name : &#39;&#39;}（${formatMin(startM)}〜${formatMin(endM)}）を予約しました。`);
+
+      renderAll();
+
+      openEmailPreviewModal(newReservation, finalCancelUrl, sentViaGas);
+
+    });
+
+
+
+    function checkUrlState() {
+
+      const hash = window.location.hash || &#39;&#39;;
+
+      const search = new URLSearchParams(window.location.search);
+
+      const hashMatch = hash.match(/cancel=([^&amp;]+)/);
+
+      const searchMatch = search.get(&#39;cancel&#39;);
+
+      const token = hashMatch ? decodeURIComponent(hashMatch[1]) : searchMatch;
+
+      if (token) {
+
+        state.cancelPageToken = token;
+
+      }
+
+      if (hash === &#39;#admin&#39; || search.get(&#39;admin&#39;) === &#39;1&#39;) {
+
+        state.isOwnerMode = true;
+
+      }
+
+    }
+
+
+
+    window.addEventListener(&#39;hashchange&#39;, () =&gt; {
+
+      const hash = window.location.hash || &#39;&#39;;
+
+      const hashMatch = hash.match(/cancel=([^&amp;]+)/);
+
+      state.cancelPageToken = hashMatch ? decodeURIComponent(hashMatch[1]) : null;
+
+      if (hash === &#39;#admin&#39;) {
+
+        state.isOwnerMode = true;
+
+      }
+
+      renderSyncStatus();
+
+      renderViewMode();
+
+    });
+
+
+
+    window.addEventListener(&#39;keydown&#39;, (e) =&gt; {
+
+      if ((e.ctrlKey || e.metaKey) &amp;&amp; e.shiftKey &amp;&amp; e.key.toLowerCase() === &#39;a&#39;) {
+
+        e.preventDefault();
+
+        state.isOwnerMode = !state.isOwnerMode;
+
+        renderSyncStatus();
+
+        showToast(state.isOwnerMode ? &#39;オーナー管理モードを表示しました。&#39; : &#39;オーナー管理モードを非表示にしました。&#39;);
+
+      }
+
+    });
+
+
+
+    // Init
+
+    checkUrlState();
+
+    ensureValidSelection();
+
+    renderAll();
+
+    if (state.gasUrl) {
+
+      syncFromGas(false);
+
+    }
+
+  &lt;/script&gt;
+
+&lt;/body&gt;
+
+&lt;/html&gt;
+
